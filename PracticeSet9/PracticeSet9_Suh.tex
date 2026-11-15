@@ -1,0 +1,251 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.55in,top=0.6in,bottom=0.55in,headsep=5pt,footskip=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[T1]{fontenc}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,array,tabularx}
+\usepackage{fancyhdr}
+\usepackage{needspace}
+
+\definecolor{basec}{HTML}{FFF3C4}
+\definecolor{pathc}{HTML}{C8E6C9}
+\definecolor{ansc}{HTML}{FFCDD2}
+\definecolor{headc}{HTML}{1F3864}
+\definecolor{barc}{HTML}{FBE3D6}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt plus 1pt}
+\setlength{\tabcolsep}{3.5pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\scriptsize EECE 7205 \textbar\ DP Practice Set}
+\fancyhead[R]{\scriptsize MyungJin Suh}
+\fancyfoot[C]{\scriptsize\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newcommand{\pc}[2]{\item[\textbf{#1:}] #2}
+\newenvironment{pseudo}{%
+  \begin{list}{}{\setlength{\leftmargin}{1.9em}\setlength{\labelwidth}{1.5em}%
+  \setlength{\itemsep}{0.4pt}\setlength{\parsep}{0pt}\setlength{\topsep}{2pt}%
+  \setlength{\partopsep}{0pt}}%
+}{\end{list}}
+\makeatletter
+\newsavebox\rowbox
+\newcommand{\Lcol}[1][0.50]{\par\noindent\setbox\rowbox=\hbox to\linewidth\bgroup\begin{minipage}[t]{#1\linewidth}\vspace{0pt}\footnotesize}
+\newcommand{\Rcol}[1][0.48]{\end{minipage}\hfill\begin{minipage}[t]{#1\linewidth}\vspace{0pt}\footnotesize}
+\newcommand{\Ecol}{\end{minipage}\egroup\noindent\usebox\rowbox\par\vspace{2pt}}
+\makeatother
+\newcommand{\qhead}[2]{\par\vspace{4pt}\Needspace{8\baselineskip}%
+  \noindent\colorbox{barc}{\parbox{\dimexpr\linewidth-2\fboxsep}{\bfseries\color{headc}Question #1\quad #2}}\par\vspace{1pt}}
+\newcommand{\pt}[1]{{\bfseries\color{headc}#1}\ }
+
+\begin{document}
+{\large\bfseries DP Practice Set --- Questions 3, 6, 9}\hfill MyungJin Suh \quad {\small EECE 7205, Nov.\ 15, 2026}
+
+\vspace{2pt}
+{\footnotesize Questions 1, 2, 4, 5, 7, 8 are in the handout. A \textbf{for} line is counted on every test, including the failing one. Each cost is 1. Programs: \texttt{PracticeSet9/cpp/}, run with \texttt{./run\_all.sh}.}
+
+%==================================================================
+\qhead{3}{Gold mine --- answer 12}
+\pt{T1.} $\mathrm{gold}[i][j]$ = most gold starting at $(i,j)$ and moving only right / right-up / right-down.
+Last column: $\mathrm{gold}[i][n-1]=\mathrm{mine}[i][n-1]$. Then
+$\mathrm{gold}[i][j]=\mathrm{mine}[i][j]+\max\{\mathrm{gold}[i'][j+1]:|i'-i|\le 1\}$.
+Answer $=\max_i\mathrm{gold}[i][0]$. Fill right to left.
+
+\Lcol
+\pt{T2. Pseudocode}
+\begin{pseudo}
+\pc{1}{\textbf{for} $i\gets 0$ \textbf{to} $m-1$ \textbf{do}}
+\pc{2}{\quad $\mathrm{gold}[i][n-1]\gets\mathrm{mine}[i][n-1]$}
+\pc{3}{\textbf{for} $j\gets n-2$ \textbf{downto} $0$ \textbf{do}}
+\pc{4}{\quad \textbf{for} $i\gets 0$ \textbf{to} $m-1$ \textbf{do}}
+\pc{5}{\qquad $\mathrm{best}\gets\mathrm{gold}[i][j+1]$ \hfill\textit{// right}}
+\pc{6}{\qquad \textbf{if} $i>0$ \textbf{then}}
+\pc{7}{\qquad\quad $\mathrm{best}\gets\max(\mathrm{best},\mathrm{gold}[i-1][j+1])$}
+\pc{8}{\qquad \textbf{if} $i<m-1$ \textbf{then}}
+\pc{9}{\qquad\quad $\mathrm{best}\gets\max(\mathrm{best},\mathrm{gold}[i+1][j+1])$}
+\pc{10}{\qquad $\mathrm{gold}[i][j]\gets\mathrm{mine}[i][j]+\mathrm{best}$}
+\pc{11}{$\mathrm{answer}\gets\mathrm{gold}[0][0]$}
+\pc{12}{\textbf{for} $i\gets 1$ \textbf{to} $m-1$ \textbf{do}}
+\pc{13}{\quad $\mathrm{answer}\gets\max(\mathrm{answer},\mathrm{gold}[i][0])$}
+\pc{14}{\textbf{return} $\mathrm{answer}$}
+\end{pseudo}
+
+\pt{T4.} $T(m,n)=7mn-3m+3$. Best $=$ worst $=\Theta(mn)$. For $3\times 3$: $T=57$. Memory $\Theta(mn)$.
+
+{\scriptsize
+\begin{tabular}{@{}clcc@{}}
+\toprule Line & Operation & Cost & Freq. \\ \midrule
+1 & for $i$ (last col.) & $c_1$ & $m+1$ \\
+2 & copy last column & $c_2$ & $m$ \\
+3 & for $j$ & $c_3$ & $n$ \\
+4 & for $i$ & $c_4$ & $(n-1)(m+1)$ \\
+5,6,8,10 & per cell & $c_5$ & $(n-1)m$ each \\
+7,9 & up / down max & $c_7$ & $(n-1)(m-1)$ each \\
+11,14 & start / return & $c_{11}$ & $1$ each \\
+12,13 & max of column 0 & $c_{12}$ & $m$, $m-1$ \\
+\bottomrule
+\end{tabular}}
+\Rcol
+\pt{T3.} Mine (left) and $\mathrm{gold}$ (right). Yellow = last column, red = answer, green = path.
+
+{\centering
+\begin{tabular}{c|ccc}
+mine & 0 & 1 & 2 \\ \hline
+0 & 1 & 3 & 3 \\
+1 & 2 & 1 & 4 \\
+2 & 0 & 6 & 4
+\end{tabular}\hfill
+\begin{tabular}{c|ccc}
+gold & 0 & 1 & 2 \\ \hline
+0 & 8 & 7 & \cellcolor{basec}3 \\
+1 & \cellcolor{ansc}12 & 5 & \cellcolor{basec}4 \\
+2 & 10 & \cellcolor{pathc}10 & \cellcolor{pathc}4
+\end{tabular}\par}
+
+$(1,1)$: $1+\max(3,4,4)=5$.\quad
+$(2,1)$: $6+\max(4,4)=10$.\quad
+$(1,0)$: $2+\max(7,5,10)=\mathbf{12}$.
+
+Path: $(1,0)\to(2,1)\to(2,2)$ cells $2,6,4$.
+
+\pt{T5.} Prints \texttt{most gold: 12}. Second mine prints \texttt{16}.
+\Ecol
+
+%==================================================================
+\qhead{6}{Longest palindromic subsequence --- answers 7 and 5}
+\pt{T1.} $L[i][j]$ = LPS length of $s[i..j]$. Base: $L[i][i]=1$, and $L[i][j]=0$ if $i>j$.
+If $s[i]=s[j]$ then $L[i][j]=L[i+1][j-1]+2$; else $L[i][j]=\max(L[i+1][j],L[i][j-1])$.
+Fill by increasing length $\ell=j-i+1$. Answer $L[0][n-1]$. Same length as LCS of $s$ and reverse$(s)$.
+
+\Lcol
+\pt{T2. Pseudocode}
+\begin{pseudo}
+\pc{1}{\textbf{for} $i\gets 0$ \textbf{to} $n-1$ \textbf{do}}
+\pc{2}{\quad $L[i][i]\gets 1$}
+\pc{3}{\textbf{for} $\ell\gets 2$ \textbf{to} $n$ \textbf{do}}
+\pc{4}{\quad \textbf{for} $i\gets 0$ \textbf{to} $n-\ell$ \textbf{do}}
+\pc{5}{\qquad $j\gets i+\ell-1$}
+\pc{6}{\qquad \textbf{if} $s[i]=s[j]$ \textbf{then}}
+\pc{7}{\qquad\quad $L[i][j]\gets L[i+1][j-1]+2$}
+\pc{8}{\qquad \textbf{else} $L[i][j]\gets\max(L[i+1][j],L[i][j-1])$}
+\pc{9}{\textbf{return} $L[0][n-1]$}
+\end{pseudo}
+
+\pt{T4.} The length loop fills $n(n-1)/2$ cells ($36$ for $n=9$); with the diagonal, $45$ entries. $E$ matching-end pairs cancel:
+$T(n)=2n^2+2n+1$. Best $=$ worst $=\Theta(n^2)$. For $n=9$: $T=181$.
+
+{\scriptsize
+\begin{tabular}{@{}clcc@{}}
+\toprule Line & Operation & Cost & Freq. \\ \midrule
+1 & for $i$ (diagonal) & $c_1$ & $n+1$ \\
+2 & $L[i][i]\gets 1$ & $c_2$ & $n$ \\
+3 & for $\ell$ & $c_3$ & $n$ \\
+4 & for $i$ & $c_4$ & $(n-1)(n+2)/2$ \\
+5,6 & $j$, test ends & $c_5$ & $n(n-1)/2$ each \\
+7 / 8 & $+2$ / $\max$ of sides & $c_7$ & $E$ / $n(n-1)/2-E$ \\
+9 & return & $c_9$ & $1$ \\
+\bottomrule
+\end{tabular}}
+\Rcol
+\pt{T3.} $s=\texttt{BBABCBCAB}$. Yellow = base. Red = $L[0][8]=7$ from green $L[1][7]=5$.
+
+{\centering\scriptsize
+\begin{tabular}{c|ccccccccc}
+ & B & B & A & B & C & B & C & A & B \\ \hline
+B & \cellcolor{basec}1 & 2 & 2 & 3 & 3 & 5 & 5 & 5 & \cellcolor{ansc}7 \\
+B & . & \cellcolor{basec}1 & 1 & 3 & 3 & 3 & 3 & \cellcolor{pathc}5 & 7 \\
+A & . & . & \cellcolor{basec}1 & 1 & 1 & 3 & 3 & 5 & 5 \\
+B & . & . & . & \cellcolor{basec}1 & 1 & 3 & 3 & 3 & 5 \\
+C & . & . & . & . & \cellcolor{basec}1 & 1 & 3 & 3 & 3 \\
+B & . & . & . & . & . & \cellcolor{basec}1 & 1 & 1 & 3 \\
+C & . & . & . & . & . & . & \cellcolor{basec}1 & 1 & 1 \\
+A & . & . & . & . & . & . & . & \cellcolor{basec}1 & 1 \\
+B & . & . & . & . & . & . & . & . & \cellcolor{basec}1
+\end{tabular}\par}
+
+One LPS: \texttt{BACBCAB} (handout: \texttt{BABCBAB}). Both length 7.
+
+\texttt{AGBDBA}: $L[0][5]=\mathbf{5}$, subsequence \texttt{ABDBA}.
+
+\pt{T5.} Prints \texttt{LPS length: 7} and \texttt{5}. LCS with the reverse is also 7.
+\Ecol
+
+%==================================================================
+\qhead{9}{Maximum sum rectangle --- answer 29}
+\pt{T1.} Fix left column $\ell$ and right column $r$. Set $\mathrm{temp}[i]=\sum_{j=\ell}^{r}A[i][j]$. Any rectangle using exactly those columns is a contiguous block of $\mathrm{temp}$, so Kadane finds it. Try every $\ell\le r$. Add column $r$ into $\mathrm{temp}$ as $r$ moves right (do not re-add $\ell..r-1$).
+
+\Lcol
+\pt{T2. Pseudocode}
+\begin{pseudo}
+\pc{K1}{$\mathrm{cur}\gets a[0]$,\ $\mathrm{best}\gets a[0]$}
+\pc{K2}{\textbf{for} $i\gets 1$ \textbf{to} $m-1$ \textbf{do}}
+\pc{K3}{\quad $\mathrm{cur}\gets\max(a[i],\mathrm{cur}+a[i])$}
+\pc{K4}{\quad $\mathrm{best}\gets\max(\mathrm{best},\mathrm{cur})$}
+\pc{K5}{\textbf{return} $\mathrm{best}$}
+\end{pseudo}
+\begin{pseudo}
+\pc{1}{$\mathrm{best}\gets-\infty$}
+\pc{2}{\textbf{for} $\ell\gets 0$ \textbf{to} $n-1$ \textbf{do}}
+\pc{3}{\quad \textbf{for} $i\gets 0$ \textbf{to} $m-1$ \textbf{do} $\mathrm{temp}[i]\gets 0$}
+\pc{4}{\quad \textbf{for} $r\gets \ell$ \textbf{to} $n-1$ \textbf{do}}
+\pc{5}{\qquad \textbf{for} $i\gets 0$ \textbf{to} $m-1$ \textbf{do}}
+\pc{6}{\qquad\quad $\mathrm{temp}[i]\gets\mathrm{temp}[i]+A[i][r]$}
+\pc{7}{\qquad $\mathrm{local}\gets\textsc{Kadane}(\mathrm{temp})$}
+\pc{8}{\qquad $\mathrm{best}\gets\max(\mathrm{best},\mathrm{local})$}
+\pc{9}{\textbf{return} $\mathrm{best}$}
+\end{pseudo}
+
+\pt{T4.} $P=n(n+1)/2$ pairs. $T(m,n)=\Theta(n^2 m)$ (best $=$ worst). For $4\times 5$, $P=15$. Line 6 runs $Pm=60$ times; summing every rectangle from scratch is $\Theta(m^3 n^3)$ ($700$ adds here).
+
+{\scriptsize
+\begin{tabular}{@{}clcc@{}}
+\toprule Line & Operation & Cost & Freq. \\ \midrule
+1,9 & init / return & $c_1$ & $1$ each \\
+2 & for $\ell$ & $c_2$ & $n+1$ \\
+3 & clear temp & $c_3$ & $n$ \\
+4 & for $r$ & $c_4$ & $P+n$ \\
+5 & for $i$ (add column) & $c_5$ & $P(m+1)$ \\
+6 & $\mathrm{temp}[i]\mathrel{+}=A[i][r]$ & $c_6$ & $Pm$ \\
+7,8 & Kadane / update best & $c_7$ & $P$ each \\
+K1--K5 & one Kadane call & --- & $2m+2$ lines \\
+\bottomrule
+\end{tabular}}
+\Rcol
+\pt{T3.} $\ell=1$, $r=3$. Row sums $-3,3,19,7$.
+
+{\centering
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & 0 & 1 & 2 & 3 \\ \midrule
+row sum & $-3$ & $3$ & $19$ & $7$ \\
+cur & $-3$ & $3$ & $22$ & $29$ \\
+best & $-3$ & $3$ & $22$ & $29$ \\
+\bottomrule
+\end{tabular}\par}
+
+Row 1 starts over ($-3+3<3$). Then $3+19+7=\mathbf{29}$ on rows $1..3$.
+
+{\centering
+\begin{tabular}{rrrrr}
+1 & 2 & $-1$ & $-4$ & $-20$ \\
+$-8$ & \cellcolor{pathc}$-3$ & \cellcolor{pathc}4 & \cellcolor{pathc}2 & 1 \\
+3 & \cellcolor{pathc}8 & \cellcolor{pathc}10 & \cellcolor{pathc}1 & 3 \\
+$-4$ & \cellcolor{pathc}$-1$ & \cellcolor{pathc}1 & \cellcolor{pathc}7 & $-6$
+\end{tabular}\par}
+
+Corners $(1,1)$ and $(3,3)$. Every column pair still keeps 29.
+
+\pt{T5.} Prints \texttt{maximum sum: 29} and the same corners. A brute-force sum of every rectangle also returns 29.
+\Ecol
+
+\vspace{4pt}
+{\footnotesize
+\begin{tabular}{@{}clll@{}}
+\toprule \# & Problem & Example & Time \\ \midrule
+3 & Gold mine & 12 on $2,6,4$; second mine 16 & $\Theta(mn)$ \\
+6 & LPS & 7 (\texttt{BACBCAB}) and 5 (\texttt{ABDBA}) & $\Theta(n^2)$ \\
+9 & Max rectangle & 29, corners $(1,1)$ and $(3,3)$ & $\Theta(n^2 m)$ \\
+\bottomrule
+\end{tabular}}
+
+\end{document}
