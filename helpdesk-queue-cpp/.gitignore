@@ -1,0 +1,3 @@
+helpdesk
+*.o
+data/closing.csv
