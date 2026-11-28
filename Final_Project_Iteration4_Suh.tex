@@ -1,0 +1,366 @@
+\documentclass[10pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=0.7in]{geometry}
+\usepackage{amsmath,booktabs,tabularx,array,listings,xcolor}
+\usepackage{float,algorithm,algpseudocode,enumitem,titlesec,fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\definecolor{shellbg}{HTML}{F5F5F5}
+\definecolor{rulegray}{HTML}{BBBBBB}
+\definecolor{headc}{HTML}{1F3864}
+\lstdefinestyle{term}{basicstyle=\ttfamily\scriptsize,backgroundcolor=\color{shellbg},
+  frame=single,rulecolor=\color{rulegray},breaklines=true,columns=fullflexible,
+  keepspaces=true,showstringspaces=false,xleftmargin=3pt,xrightmargin=3pt,
+  aboveskip=3pt,belowskip=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.28em}
+\setlist[itemize]{leftmargin=1.15em,itemsep=0.04em,topsep=0.12em,parsep=0pt}
+\titlespacing*{\section}{0pt}{0.6em}{0.22em}
+\titlespacing*{\subsection}{0pt}{0.4em}{0.1em}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\scriptsize\color{headc} EECE 7205 \textbar\ Iteration 4}
+\fancyhead[R]{\scriptsize\color{headc} MyungJin Suh}
+\fancyfoot[C]{\scriptsize\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+
+\begin{document}
+{\large\bfseries EECE 7205 --- Final Project, Iteration 4}\\[0.1em]
+{\bfseries Academic Advising and Course Planning Tool}\\[0.15em]
+MyungJin Suh \quad\textbar\quad Dr.\ Fatema Nafa \quad\textbar\quad November 27, 2026
+
+\vspace{0.2em}
+Individual project.
+
+Repository: \url{https://github.com/mjsuhhh/EECE7205_HW}
+
+Branch: \texttt{cursor/final-project-iteration4-f7f0}
+
+Application commit:
+
+{\ttfamily 8827826637416c4e7cda391173a40c04939e9ec3}
+
+This PDF is the commit that follows it on the same branch.
+Source, sample data, tests, and \texttt{experiments/results.csv} are under
+\texttt{FinalProject/}.
+
+\section{Completed Application and Progress}
+
+The program builds a semester plan for the required EECE core of the
+Northeastern BSCmpE. The user is an advisor, or a student preparing for that
+meeting. It does not register anyone. Student files are synthetic.
+
+The repository had the Iteration~1 proposal and no Iteration~3 prototype, so
+this iteration is the whole application: catalog and student loading, clause
+lookup, both planners, a separate verifier, plan output, the test script, and
+the timing run.
+
+The original problem was a prerequisite-correct plan that also respects the
+term and the credit cap. The program does that for the transcribed subset.
+Scope changes: the catalog is the EECE core listed in \texttt{data/SOURCES.md},
+not every BSCmpE requirement, and both planners close an OR-clause by taking
+the first alternative, so they schedule the same courses and differ in the
+semester assignment. Offering terms are \texttt{FS} because the catalog page
+does not list fall or spring. Non-EECE alternatives stay in the file so the
+clauses parse; their hours are placeholders and the first-clause rule does not
+schedule them.
+
+\subsection{Demonstration 1: degree plan, cap 16}
+
+Input is \texttt{data/catalog.csv} and \texttt{data/student\_cap16.csv}.
+Student \texttt{S16} has nothing completed, a cap of 16, and prefers EECE 4520.
+Choice 6 runs both planners. The verifier then checks the result.
+
+\begin{lstlisting}[style=term]
+Greedy span 3, preference 3, nodes 15
+  Fall 1  EECE2140  4cr  Computing Fundamentals for Engineers
+  Fall 1  EECE2160  4cr  Embedded Design: Enabling Robotics
+  Fall 1  EECE2540  4cr  Fundamentals of Networks
+  Spring 1  EECE2322  4cr  Fundamentals of Digital Design and Computer Organization
+  Spring 1  EECE2323  1cr  Lab for EECE 2322
+  Spring 1  EECE2560  4cr  Fundamentals of Engineering Algorithms
+  Fall 2  EECE3324  4cr  Computer Architecture and Organization
+  Fall 2  EECE4520  4cr  Software Engineering 1
+  verify: pass
+Backtracking span 3, preference 3, nodes 65
+  (same eight placements)
+  verify: pass
+\end{lstlisting}
+
+EECE~2160 sits with EECE~2140 because the catalog says 2140 may be concurrent.
+EECE~2323 sits with EECE~2322 because 2323's catalog line is a corequisite.
+EECE~3324 is the next fall, after both 2322 and 2323. EECE~4520 is after
+EECE~2560. The saved file is \texttt{FinalProject/output/plan\_cap16.csv}.
+
+\subsection{Demonstration 2: where the planners disagree}
+
+Input is \texttt{data/pqr.csv} and \texttt{data/student\_pqr.csv}. \(P\) and
+\(Q\) are fall-only, \(R\) is spring-only, \(Q\) is a strict prerequisite of
+\(R\), and the cap is one course. The calendar starts in a fall.
+
+\begin{lstlisting}[style=term]
+Greedy span 4, preference 0, nodes 8
+  Fall 1  P
+  Fall 2  Q
+  Spring 2  R
+  verify: pass
+Backtracking span 3, preference 0, nodes 7
+  Fall 1  Q
+  Spring 1  R
+  Fall 2  P
+  verify: pass
+\end{lstlisting}
+
+Greedy takes \(P\) first because the ready order is sorted by code. That fills
+the first fall, so \(Q\) waits a year and \(R\) follows. Backtracking tries
+\(Q\) in the first fall, takes \(R\) the next spring, and leaves \(P\) for the
+second fall. Both plans satisfy the prerequisite, the offering, and the cap.
+The spans differ.
+
+\section{Two Algorithmic Approaches}
+
+\(V\) is the number of courses still to place, \(P\) the number of clause
+memberships, \(S\) the number of semesters on the calendar (16 in the menu,
+and the experiment sets it per family). A clause is an AND of course codes.
+Clauses of one course are OR. A trailing \texttt{@} in the file means the
+member may be taken in the same semester. A strict member must be earlier.
+Both planners refuse a cycle.
+
+\subsection{Topological packing}
+
+A course enters a hand-written ready queue when some clause has no members
+left, or when it has no clauses. Concurrent members count in that total, so a
+corequisite is ordered first; placement still allows the same semester. Ties
+break toward the smaller course code. The queue is kept sorted by insertion.
+The packer then walks that order and puts each course in the earliest semester
+that is offered, has room under the cap, and satisfies a clause.
+
+\begin{algorithm}[H]
+\caption{Earliest-semester packing}
+\footnotesize
+\begin{algorithmic}[1]
+\Require courses, clauses, completed set, cap, \(S\)
+\Ensure a plan, or failure
+\State \(order \gets\) topological order of the courses that must be taken
+\If{order is incomplete} \State \Return failure \EndIf
+\For{each course \(c\) in order}
+    \For{\(s \gets 1\) to \(S\)}
+        \If{\(c\) is offered, the cap has room, and a clause is satisfied}
+            \State place \(c\) in \(s\) and break
+        \EndIf
+    \EndFor
+    \If{\(c\) was not placed} \State \Return failure \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+Data structures: a vector of course records, clause vectors, a BST from code
+to index for lookup, and the ready queue. The BST is the in-class shape (key,
+index, left, right). Lookup is \(\Theta(1)\) at the root and \(\Theta(V)\) on a
+chain. Building the order is \(\Theta(V+P)\). Packing tries semesters from the
+front, so it is \(\Theta(VS+P)\) best and worst. Extra space is \(\Theta(V)\).
+
+Strength: one pass, deterministic, easy to check. Limitation: the earliest
+code in a tie can fill a term that a later course needed, as \(P\) does in
+demonstration 2. It also commits to the first OR-clause when a prerequisite
+is not already in the required set.
+
+\subsection{Backtracking}
+
+Same order, same course set. For each course the search tries every semester,
+earliest first, and keeps a placement only when a clause is satisfied and the
+cap holds. It stores the plan with the smallest span. Preference, the sum of
+the term indexes of preferred electives, breaks equal spans. If the semester
+index is already past the best span, that branch returns.
+
+\begin{algorithm}[H]
+\caption{Backtracking}
+\footnotesize
+\begin{algorithmic}[1]
+\Function{Search}{i}
+    \If{i is past the end} \State keep the plan if the span is smaller \EndIf
+    \For{s from 1 to S}
+        \If{s is past the best span} \State \Return \EndIf
+        \If{c is offered, the cap holds, and a clause is satisfied}
+            \State place c in s, call Search on i+1, and undo
+        \EndIf
+    \EndFor
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+Best case \(\Theta(V+P)\): a chain in which each course is offered in only one
+semester. The first placement is the plan, and the span bound cuts the rest.
+Worst case of the unpruned tree is \(\Theta(S^{V})\), when every assignment is
+legal. The prune removes that tree when a short plan is found first. Space is
+\(\Theta(V)\) for the recursion and the plan. A search that runs longer than
+2 seconds stops.
+
+These two are the right pair to compare. They enforce the same constraints and
+schedule the same courses. Packing is polynomial and can miss a shorter plan.
+Backtracking looks for the shorter plan and can spend exponential time.
+
+\section{Experimental Evaluation}
+
+Same binary, same machine, both algorithms. Machine: Intel Xeon, 4 cores,
+Ubuntu, g++ 13.3.0, command
+\texttt{g++ -std=c++17 -Wall -Wextra -Wpedantic -O2}.
+Each table entry is the average of 7 runs of one call. Calls under about
+200\(\,\mu\)s are repeated inside the timer and the average is divided back
+out, so a single clock tick is not the result. Node counts are from one call.
+The CSV is \texttt{FinalProject/experiments/results.csv}. Reproduce with
+\texttt{./planner --experiment}.
+
+Three families, all synthetic. \texttt{cap1}: \(V\) courses, no prerequisites,
+offered every term, cap one course, \(S=V\). \texttt{loose}: the same courses,
+unlimited cap, \(S=4\). \texttt{chain}: course \(i\) is offered only in
+semester \(i+1\) and requires course \(i-1\).
+
+{\scriptsize
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Family & Algorithm & \(V\) & Avg \(\mu\)s & Nodes & Span \\
+\midrule
+cap1 & greedy & 6 & 0.44 & 21 & 6 \\
+cap1 & backtracking & 6 & 19.95 & 1{,}957 & 6 \\
+cap1 & greedy & 8 & 0.55 & 36 & 8 \\
+cap1 & backtracking & 8 & 1{,}300 & 109{,}601 & 8 \\
+cap1 & greedy & 9 & 0.63 & 45 & 9 \\
+cap1 & backtracking & 9 & 12{,}674 & 986{,}410 & 9 \\
+\midrule
+loose & greedy & 8 / 10 / 12 & 0.50 / 0.62 / 0.69 & 8 / 10 / 12 & 1 \\
+loose & backtracking & 8 / 10 / 12 & 0.60 / 0.72 / 0.82 & 9 / 11 / 13 & 1 \\
+\midrule
+chain & greedy & 20 / 40 / 80 & 1.24 / 2.61 / 7.73 & 210 / 820 / 3{,}240 & \(V\) \\
+chain & backtracking & 20 / 40 / 80 & 1.59 / 3.47 / 11.71 & 21 / 41 / 81 & \(V\) \\
+\bottomrule
+\end{tabular}}
+
+No run hit the 2 second cap.
+
+On \texttt{cap1} both spans match, and they are optimal: one course per term
+cannot finish sooner than \(V\). Greedy nodes are \(V(V+1)/2\): 21, 36, and 45.
+That is the packer trying semesters \(1 \ldots i\) for course \(i\), which is
+the \(\Theta(VS)\) bound with \(S=V\). Backtracking nodes go
+1{,}957 to 109{,}601 to 986{,}410. From \(V=8\) to \(V=9\) the count grows by
+a factor of 9. Time grows with the nodes, from 20\(\,\mu\)s to 1{,}300\(\,\mu\)s
+to 12{,}700\(\,\mu\)s. Greedy wall time stays under 1\(\,\mu\)s. That number is
+at the clock floor; the node count is the measurement that matches the bound.
+
+On \texttt{loose}, backtracking also finishes in \(V+1\) nodes. The first plan
+puts every course in semester 1, the span is optimal, and the prune cuts every
+later semester. The \(\Theta(S^{V})\) expression is the unpruned tree. It is
+not what this pruned search does when a one-semester plan exists. That
+difference is measured, not assumed.
+
+On \texttt{chain}, backtracking nodes are \(V+1\): 21, 41, 81. That is the
+best-case bound. Greedy nodes are again \(V(V+1)/2\): 210, 820, 3{,}240.
+Backtracking is the faster search on this family because each course has one
+legal semester. Greedy still scans the earlier semesters and rejects them.
+
+Quality is the other measure, and it does not show up in these three families:
+the spans match. It shows up in demonstration 2. Greedy span 4, backtracking
+span 3, both verified. The tradeoff is that the polynomial planner is the one
+to run on a large loose catalog, and the search is the one that recovers a
+shorter plan when a tie goes to the wrong course. Greedy microsecond times
+should not be compared past the node counts.
+
+\section{Final Testing and Reliability}
+
+Correctness is \texttt{verifyPlan}, which does not share code with either
+planner. It checks placement, offering, prerequisites, corequisites, and the
+cap. Where several plans are legal, the tests check the constraints and, for
+\(P/Q/R\), the exact span. \texttt{./run\_tests.sh} prints PASS or FAIL.
+The run that produced this report was \texttt{ALL TESTS PASSED}.
+
+{\scriptsize
+\begin{tabularx}{\linewidth}{@{}l l Y Y c@{}}
+\toprule
+Test & Feature & Expected & Actual & \\
+\midrule
+T1 & lookup EECE 2560 & 4 credits, clauses 2160 or 1500 & same & Pass \\
+T2 & student finished 2160 & 2560 and 2322 unlock & both unlock & Pass \\
+T3 & \(P,Q,R\) verifier & both plans legal, \(R\) after \(Q\) & legal & Pass \\
+T4 & \(P,Q,R\) spans & greedy 4, search 3 & \(P@1\ Q@3\ R@4\) and \(Q@1\ R@2\ P@3\) & Pass \\
+T5 & all courses done & empty plan, span 0 & span 0 & Pass \\
+T6 & cap 0 & both fail, no file & both fail & Pass \\
+T7 & duplicate EECE 2560 & load stops & ``Duplicate code EECE2560 on row 3'' & Pass \\
+T8 & clause EECE 9999 & load stops and names it & ``unknown course EECE9999'' & Pass \\
+T9 & cycle \(Q \leftrightarrow R\) & no semester list & ``cycle or missing prerequisite'' & Pass \\
+T10 & menu 0, blank, 10 & ask for 1--9 & that message, three times & Pass \\
+Degree & cap 16 plan & verifier passes & span 3, verify pass & Pass \\
+File & missing path & error names the path & ``Cannot open catalog: \ldots'' & Pass \\
+\bottomrule
+\end{tabularx}}
+
+Two defects found while building this submission, both fixed before these
+measurements. A corequisite was not counted in the ready total, so EECE~2323
+could be ordered before EECE~2322 and then had no legal semester. Counting
+every clause member, including concurrent ones, fixes that, and the same
+semester is still allowed at placement. The first chain generator marked only
+fall or spring, not one semester, so the supposed best case was still a large
+search and hit the time cap. The generator now sets one semester, and the
+chain rows above are from that run.
+
+Invalid menu input repeats the prompt. A missing file, a bad row, a duplicate
+code, an unknown clause, a negative cap, and a cycle are reported and do not
+write a plan. Remaining limits are the subset catalog, the \texttt{FS}
+assumption, the first-clause choice, and the 2 second search cap.
+
+\section{Final GitHub Repository and Documentation}
+
+\texttt{FinalProject/src/main.cpp} is both planners, the BST, the queue, the
+insertion sort, the verifier, the tests, and the experiment.
+\texttt{FinalProject/data/} holds the catalog, the synthetic students, the
+\(P/Q/R\) file, and the cycle. \texttt{data/SOURCES.md} cites the catalog.
+\texttt{run\_tests.sh} builds and runs the checks.
+\texttt{experiments/results.csv} is the table above.
+\texttt{output/demo\_degree.txt} and \texttt{output/demo\_pqr.txt} are the
+two demonstrations. The README has the build line, the run line, the test
+line, and the experiment line.
+
+There is one author, so there is no second reviewer. Work is on
+\texttt{cursor/final-project-iteration4-f7f0}, commit
+\texttt{8827826} for the program and the following commit for this report.
+No external libraries. \texttt{<fstream>}, \texttt{<sstream>}, and
+\texttt{<chrono>} are the standard library.
+
+\section{Individual Contributions and Final Reflection}
+
+I am the only member. The design, the C++ , the tests, the measurements, and
+this report are mine. There is no shared teammate commit to separate from my
+own.
+
+The proposal said I would pass records by reference, index codes with a BST
+and state the chain worst case, implement an OR-clause order and a pruned
+search, read and write CSV, check the bounds against a measurement, and use a
+feature branch. This submission does those. The BST is in \texttt{insertNode}
+and \texttt{searchNode}. The chain row of the experiment is the best-case
+check, \(V+1\) nodes. The cap-1 row is the check that the search grows when
+the prune cannot finish early.
+
+The decision I would defend is the ready count for corequisites. A concurrent
+member has to be ordered before the course that needs it, or the packer looks
+for a same-semester partner that is not placed yet and fails. Counting that
+member in \texttt{left}, while \texttt{clauseOk} still allows an equal
+semester, is what lets EECE~2322 and EECE~2323 share Spring 1 in the degree
+plan. Treating ``concurrent'' as ``no edge'' looks simpler and does not
+produce a plan.
+
+With more time I would transcribe fall and spring from the schedule of
+classes, close OR-clauses by search instead of by the first clause, and drop
+the 2 second cap in favor of a node budget that is reported on every run.
+
+\section{Final Presentation Preparation}
+
+\begin{enumerate}
+  \item Problem and user: an advisor building one BSCmpE plan from a catalog file and a synthetic student record.
+  \item Demonstration: the cap-16 degree plan, then \(P/Q/R\), where the spans are 4 and 3.
+  \item Algorithms: topological packing is \(\Theta(VS+P)\). Backtracking is \(\Theta(V)\) on a chain and grows with the permutation tree when the cap is one course.
+  \item Results: same span on the three families; shorter span for backtracking on \(P/Q/R\); node counts match \(V(V+1)/2\) and \(V+1\) where the bounds say so.
+  \item Contribution: one author, commit \texttt{8827826}, tests in \texttt{run\_tests.sh}.
+  \item Limits: subset catalog, terms marked \texttt{FS}, first OR-clause, 2 second cap. Next step is real offering terms and a search over which clause to close.
+\end{enumerate}
+
+\end{document}

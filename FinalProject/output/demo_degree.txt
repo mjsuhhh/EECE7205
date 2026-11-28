@@ -1,0 +1,43 @@
+Academic Advising and Course Planning Tool
+  1  Load catalog
+  2  Load a student record
+  3  Show the prerequisite clauses for one course
+  4  Plan with topological packing
+  5  Plan with backtracking
+  6  Compare the two plans
+  7  Save the selected plan
+  8  Run the timing series
+  9  Quit
+Enter a choice (1-9): Catalog path: Loaded 16 courses
+Enter a choice (1-9): Student path: Loaded student S16, cap 16
+Enter a choice (1-9): Course code: EECE2560  4cr  Fundamentals of Engineering Algorithms
+  clause 1: EECE2160
+  clause 2: CS1500
+Enter a choice (1-9): Greedy span 3, preference 3, nodes 15
+  Fall 1  EECE2140  4cr  Computing Fundamentals for Engineers
+  Fall 1  EECE2160  4cr  Embedded Design: Enabling Robotics
+  Fall 1  EECE2540  4cr  Fundamentals of Networks
+  Spring 1  EECE2322  4cr  Fundamentals of Digital Design and Computer Organization
+  Spring 1  EECE2323  1cr  Lab for EECE 2322
+  Spring 1  EECE2560  4cr  Fundamentals of Engineering Algorithms
+  Fall 2  EECE3324  4cr  Computer Architecture and Organization
+  Fall 2  EECE4520  4cr  Software Engineering 1
+  verify: pass
+  time_us 5.839
+Backtracking span 3, preference 3, nodes 65
+  Fall 1  EECE2140  4cr  Computing Fundamentals for Engineers
+  Fall 1  EECE2160  4cr  Embedded Design: Enabling Robotics
+  Fall 1  EECE2540  4cr  Fundamentals of Networks
+  Spring 1  EECE2322  4cr  Fundamentals of Digital Design and Computer Organization
+  Spring 1  EECE2323  1cr  Lab for EECE 2322
+  Spring 1  EECE2560  4cr  Fundamentals of Engineering Algorithms
+  Fall 2  EECE3324  4cr  Computer Architecture and Organization
+  Fall 2  EECE4520  4cr  Software Engineering 1
+  verify: pass
+  time_us 4.765
+Enter a choice (1-9): Save greedy or backtracking (g/b): Output path: Saved output/plan_cap16.csv
+Enter a choice (1-9): Enter a number from 1 to 9
+Enter a choice (1-9): Enter a number from 1 to 9
+Enter a choice (1-9): Enter a number from 1 to 9
+Enter a choice (1-9): Catalog path: Cannot open catalog: data/no_such_catalog.csv
+Enter a choice (1-9): 

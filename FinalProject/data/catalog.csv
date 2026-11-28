@@ -1,0 +1,17 @@
+code,title,credits,offered,required,clauses
+EECE2140,Computing Fundamentals for Engineers,4,FS,1,
+EECE2160,Embedded Design: Enabling Robotics,4,FS,1,EECE2140@;CS2510@
+EECE2310,Introduction to Digital Design and Computer Architecture,4,FS,0,CS1800;MATH209M
+EECE2322,Fundamentals of Digital Design and Computer Organization,4,FS,1,EECE2160;EECE2310
+EECE2323,Lab for EECE 2322,1,FS,1,EECE2322@
+EECE2540,Fundamentals of Networks,4,FS,1,EECE2140@;CS2100@;CIS201M@
+EECE2560,Fundamentals of Engineering Algorithms,4,FS,1,EECE2160;CS1500
+EECE3324,Computer Architecture and Organization,4,FS,1,EECE2322+EECE2323
+EECE4520,Software Engineering 1,4,FS,1,EECE2560;CS3000
+CS1500,CS 1500,4,FS,0,
+CS1800,Discrete Structures,4,FS,0,
+CS2100,CS 2100,4,FS,0,
+CS2510,CS 2510,4,FS,0,
+CS3000,CS 3000,4,FS,0,
+CIS201M,CIS 201M,4,FS,0,
+MATH209M,MATH 209M,4,FS,0,

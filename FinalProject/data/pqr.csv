@@ -1,0 +1,4 @@
+code,title,credits,offered,required,clauses
+P,Fall course P,1,F,1,
+Q,Fall course Q,1,F,1,
+R,Spring course R,1,S,1,Q

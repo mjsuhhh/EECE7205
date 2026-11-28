@@ -1,0 +1,25 @@
+Academic Advising and Course Planning Tool
+  1  Load catalog
+  2  Load a student record
+  3  Show the prerequisite clauses for one course
+  4  Plan with topological packing
+  5  Plan with backtracking
+  6  Compare the two plans
+  7  Save the selected plan
+  8  Run the timing series
+  9  Quit
+Enter a choice (1-9): Catalog path: Loaded 3 courses
+Enter a choice (1-9): Student path: Loaded student T4, cap 1
+Enter a choice (1-9): Greedy span 4, preference 0, nodes 8
+  Fall 1  P  1cr  Fall course P
+  Fall 2  Q  1cr  Fall course Q
+  Spring 2  R  1cr  Spring course R
+  verify: pass
+  time_us 2.428
+Backtracking span 3, preference 0, nodes 7
+  Fall 1  Q  1cr  Fall course Q
+  Spring 1  R  1cr  Spring course R
+  Fall 2  P  1cr  Fall course P
+  verify: pass
+  time_us 1.456
+Enter a choice (1-9): 

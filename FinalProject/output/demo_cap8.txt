@@ -1,0 +1,31 @@
+Academic Advising and Course Planning Tool
+  1  Load catalog
+  2  Load a student record
+  3  Show the prerequisite clauses for one course
+  4  Plan with topological packing
+  5  Plan with backtracking
+  6  Compare the two plans
+  7  Save the selected plan
+  8  Run the timing series
+  9  Quit
+Enter a choice (1-9): Catalog path: Loaded 16 courses
+Enter a choice (1-9): Student path: Loaded student S08, cap 8
+Enter a choice (1-9): Greedy span 3, preference 0, nodes 12
+  Fall 1  EECE2322  4cr  Fundamentals of Digital Design and Computer Organization
+  Fall 1  EECE2323  1cr  Lab for EECE 2322
+  Spring 1  EECE2540  4cr  Fundamentals of Networks
+  Spring 1  EECE2560  4cr  Fundamentals of Engineering Algorithms
+  Fall 2  EECE3324  4cr  Computer Architecture and Organization
+  Fall 2  EECE4520  4cr  Software Engineering 1
+  verify: pass
+  time_us 7.181
+Backtracking span 3, preference 0, nodes 79
+  Fall 1  EECE2322  4cr  Fundamentals of Digital Design and Computer Organization
+  Fall 1  EECE2323  1cr  Lab for EECE 2322
+  Spring 1  EECE2540  4cr  Fundamentals of Networks
+  Spring 1  EECE2560  4cr  Fundamentals of Engineering Algorithms
+  Fall 2  EECE3324  4cr  Computer Architecture and Organization
+  Fall 2  EECE4520  4cr  Software Engineering 1
+  verify: pass
+  time_us 7.827
+Enter a choice (1-9): 
