@@ -1,0 +1,176 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\setlist[itemize]{leftmargin=1.2em,itemsep=0.15em,topsep=0.2em}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\scriptsize EECE 7205 \textbar\ Technical Report}
+\fancyhead[R]{\scriptsize MyungJin Suh}
+\fancyfoot[C]{\scriptsize\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+\begin{center}
+{\large\bfseries Academic Advising and Course Planning:\\
+Comparing Topological Packing with Backtracking}\\[0.8em]
+EECE 7205 --- Fundamentals of Computer Engineering\\
+Northeastern University\\[0.6em]
+Instructor: Dr.\ Fatema Nafa\\
+Author: MyungJin Suh\\
+December 2, 2026
+\end{center}
+
+\begin{center}
+\begin{minipage}{0.92\textwidth}
+\small
+\textbf{Abstract.}
+A semester plan for a fixed set of degree requirements has to obey prerequisite clauses, corequisites, the term a course is offered, and a credit cap. Two C++ procedures were applied to that problem. The first builds a clause-count topological order and places each course in the earliest legal semester. The second searches the same order and keeps the plan with the smallest span. On a catalog transcribed from the Northeastern EECE course descriptions, both procedures produced the same verified three-semester plan for a student with a 16-credit cap. On synthetic families, the node counts matched the polynomial bound for packing and the pruned bound for search. The two procedures disagreed on span only when the earliest code in a tie filled a term that another course needed.
+\end{minipage}
+\end{center}
+
+\section{Introduction and problem}
+
+An advisor checking one student's remaining courses has to answer three questions together. Which requirements are already done? Which courses are unlocked once an OR-prerequisite and a ``may be taken concurrently'' note are read correctly? Which unlocked course should take the open seat when the credit cap and the offering term cannot all be satisfied? A locally reasonable choice can add a semester.
+
+The program written for this project answers those questions for a subset of the Bachelor of Science in Computer Engineering. The user is an advisor, or a student preparing for an advising meeting. The program does not register anyone, and it does not store a real student record.
+
+The goal was a plan that is prerequisite-correct and, among such plans, as short as the credit cap allows. Two procedures were compared on the same course set: earliest-semester packing along a topological order, and a backtracking search on that order. The comparison is useful because the first is polynomial and can miss a shorter plan, while the second looks for the shorter plan and can spend much more time.
+
+\section{Data}
+
+\subsection{Catalog}
+
+Course titles, hours, and prerequisite text were transcribed from the Northeastern University Undergraduate Catalog, EECE course descriptions:
+
+{\scriptsize
+\href{https://catalog.northeastern.edu/course-descriptions/eece/}{https://catalog.northeastern.edu/course-descriptions/}\\
+\href{https://catalog.northeastern.edu/course-descriptions/eece/}{eece/}}
+The required set is the EECE core that those pages connect: EECE~2140 (4~hours, no prerequisite on that page), EECE~2160, EECE~2322 with its corequisite lab EECE~2323, EECE~2540, EECE~2560, EECE~3324, and EECE~4520. The page does not state fall or spring, so every EECE row was marked as offered in both terms. That assumption is stated in \texttt{data/SOURCES.md} and is a limit of the data, not a hidden default in the search.
+
+A prerequisite line is a disjunction of clauses. Inside one clause the members are a conjunction. EECE~2560 requires EECE~2160 or CS~1500. EECE~3324 requires EECE~2322 and EECE~2323. EECE~2160 allows EECE~2140 to be taken concurrently. EECE~2323 is a corequisite of EECE~2322, so the two may share a semester. Courses that appear only as the other side of an OR (CS~1500, CS~2510, CS~2100, CS~3000, CIS~201M, EECE~2310, and the prerequisites of EECE~2310) are in the file so the clauses parse. They are not required. Their hour values are placeholders, because the first-clause rule never schedules them when the EECE alternative is already required.
+
+\subsection{Students and synthetic families}
+
+Student files use identifiers \texttt{S16}, \texttt{S08}, and \texttt{SDONE}. No names are stored. \texttt{S16} has completed nothing, has a cap of 16 credits, and prefers EECE~4520. \texttt{S08} has completed EECE~2140 and EECE~2160 and has a cap of 8. \texttt{SDONE} has completed every required course.
+
+Three synthetic families were generated inside the program, separate from the catalog. In \texttt{cap1}, \(V\) courses have no prerequisites, are offered every term, and the cap is one course, with \(S=V\) semesters. In \texttt{loose}, the same courses have an unlimited cap and \(S=4\). In \texttt{chain}, course \(i\) is offered only in semester \(i+1\) and requires course \(i-1\). These families exist so the node counts can be checked against the bounds. They are not degree plans.
+
+\section{Mathematical methodology}
+
+Let each course \(c\) that must still be taken have a semester assignment \(\pi(c)\in\{1,\ldots,S\}\), or be unplaced. Completed courses are treated as already available. Semester~1 is a fall. A course marked fall-only may receive only an odd index.
+
+A clause \(K\) is a set of members, each marked strict or concurrent. \(K\) is satisfied at semester \(s\) when every member \(m\) is completed, or is placed at \(t=\pi(m)\) with
+\begin{equation}
+t \le s \text{ if \(m\) is concurrent}, \qquad t < s \text{ if \(m\) is strict}.
+\end{equation}
+Course \(c\) is unlocked at \(s\) when \(c\) has no clauses or at least one clause is satisfied at \(s\). Encoding every alternative as a required incoming edge would force the student to take all of the alternatives. The clause list is what keeps the OR from becoming an AND.
+
+The span of a plan is the last semester used,
+\begin{equation}
+\mathrm{span}(\pi)=\max_{c}\pi(c),
+\end{equation}
+and is \(0\) when nothing is placed. The preference penalty is the sum of \(\pi(c)\) over the preferred electives. A smaller span is better. Preference breaks ties.
+
+The courses that must be scheduled are the required courses that are not completed, plus any preferred elective, closed under the first clause of any course that is still locked. Both procedures use that same set, so the comparison is the semester assignment and not which OR-clause was chosen.
+
+\subsection{Topological packing}
+
+A course enters a ready queue when some clause has no unfinished members left, or when it has no clauses. Concurrent members are counted in that total, so a corequisite is ordered before the course that needs it. Placement still allows the same semester. Ties leave the queue in course-code order. The packer then walks the order once and assigns each course the smallest \(s\) that is offered, fits under the cap, and unlocks the course. If no such \(s\) exists, the procedure fails.
+
+Let \(V\) be the number of courses to place and \(P\) the number of clause memberships. Building the order inspects each course and each membership a constant number of times, so it is \(\Theta(V+P)\) in the best and worst case. Packing tries semesters from the front for every course, which is \(\Theta(VS+P)\) in the best and worst case. Extra space beyond the catalog is \(\Theta(V)\) for the queue, the load array, and the plan. Lookup of a code uses a binary search tree. A successful search is \(\Theta(1)\) when the code is at the root and \(\Theta(V)\) when the tree is a chain. The tree is not balanced.
+
+The procedure is deterministic and checks each course once. It can miss a shorter plan. If two courses are ready and the earlier code fills the only seat in a term that the other course needed, the later course waits.
+
+\subsection{Backtracking}
+
+The search uses the same order. For each course it tries \(s=1,\ldots,S\), earliest first, and keeps a placement only when the course is offered, the cap holds, and a clause is satisfied. At a complete assignment it stores the plan if the span is smaller, or if the span is equal and the preference penalty is smaller. If \(s\) is already greater than the best span found, the branch returns. The search stops if it runs longer than two seconds.
+
+On a chain in which each course has one legal semester, the first placement is the plan and the bound cuts the rest, so the best case is \(\Theta(V+P)\). If every assignment of courses to semesters is legal and the search does not prune, the tree has \(\Theta(S^{V})\) leaves. The prune removes that tree when a short plan is discovered first. The recursion depth and the plan are \(\Theta(V)\).
+
+A separate checker, not used by either search, accepts a plan only when every required course is placed, each placed course is offered in its semester and unlocked there, and no semester exceeds the cap. Several plans can pass. The checker tests the constraints. It does not require the two procedures to return the same assignment.
+
+\section{Results and analysis}
+
+The binary was built with
+\texttt{g++ -std=c++17 -Wall -Wextra -Wpedantic -O2}
+on an Intel Xeon with four cores, running Ubuntu, g++~13.3.0. Each timing entry is the average of seven runs. Calls shorter than about \(200\,\mu\mathrm{s}\) were repeated inside the timer and the average was divided back out. Node counts are from one call. The table is \texttt{FinalProject/experiments/results.csv}. No run hit the two-second cap.
+
+\begin{center}
+\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Family & Procedure & \(V\) & Avg \(\mu\mathrm{s}\) & Nodes & Span \\
+\midrule
+cap1 & packing & 6 & 0.44 & 21 & 6 \\
+cap1 & search & 6 & 19.95 & 1{,}957 & 6 \\
+cap1 & packing & 8 & 0.55 & 36 & 8 \\
+cap1 & search & 8 & 1{,}300 & 109{,}601 & 8 \\
+cap1 & packing & 9 & 0.63 & 45 & 9 \\
+cap1 & search & 9 & 12{,}674 & 986{,}410 & 9 \\
+\midrule
+loose & packing & 8 / 10 / 12 & 0.50 / 0.62 / 0.69 & 8 / 10 / 12 & 1 \\
+loose & search & 8 / 10 / 12 & 0.60 / 0.72 / 0.82 & 9 / 11 / 13 & 1 \\
+\midrule
+chain & packing & 20 / 40 / 80 & 1.24 / 2.61 / 7.73 & 210 / 820 / 3{,}240 & \(V\) \\
+chain & search & 20 / 40 / 80 & 1.59 / 3.47 / 11.71 & 21 / 41 / 81 & \(V\) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+On \texttt{cap1} the span is \(V\) for both procedures. One course per semester cannot finish sooner, so the span is optimal. Packing's node counts are \(21\), \(36\), and \(45\), which are exactly \(V(V+1)/2\). That is the packer trying semesters \(1,\ldots,i\) for course \(i\), the \(\Theta(VS)\) bound with \(S=V\). Search nodes go from \(1{,}957\) to \(109{,}601\) to \(986{,}410\). From \(V=8\) to \(V=9\) the count grows by a factor of \(9\). Time follows the nodes, from \(20\,\mu\mathrm{s}\) to \(1{,}300\,\mu\mathrm{s}\) to \(12{,}700\,\mu\mathrm{s}\). Packing's wall time stays under \(1\,\mu\mathrm{s}\). That figure sits at the clock floor. The node count is the measurement that matches the bound.
+
+On \texttt{loose}, search also finishes in \(V+1\) nodes and the span is \(1\). The first plan places every course in semester~1. The bound then cuts every later semester. The expression \(\Theta(S^{V})\) describes the unpruned tree. It is not what this pruned search does when a one-semester plan exists. That difference was measured.
+
+On \texttt{chain}, search nodes are \(V+1\): \(21\), \(41\), and \(81\). That is the best-case bound. Packing nodes are \(V(V+1)/2\): \(210\), \(820\), and \(3{,}240\). Search is the faster procedure on this family because each course has one legal semester. Packing still scans the earlier semesters and rejects them.
+
+The three families do not show a difference in span. The three-course file does. \(P\) and \(Q\) are fall-only, \(R\) is spring-only, \(Q\) is a strict prerequisite of \(R\), and the cap is one course. Packing emits \(P\) in Fall~1, \(Q\) in Fall~2, and \(R\) in Spring~2, span~\(4\). Search emits \(Q\) in Fall~1, \(R\) in Spring~1, and \(P\) in Fall~2, span~\(3\). Both plans pass the checker: \(R\) is never beside or before \(Q\), each course is offered in its term, and the cap holds. Packing loses a semester because the ready queue is sorted by code and \(P\) takes the only seat in the first fall.
+
+For student \texttt{S16} the catalog plan is the same from both procedures and the checker accepts it. Fall~1 holds EECE~2140, EECE~2160, and EECE~2540 (12~credits). EECE~2160 may share a term with EECE~2140, and EECE~2540 may share a term with EECE~2140. Spring~1 holds EECE~2322, its corequisite EECE~2323, and EECE~2560. Fall~2 holds EECE~3324, which requires both 2322 and 2323 in an earlier term, and EECE~4520, which requires EECE~2560. The span is \(3\). The preference penalty is \(3\) because EECE~4520 sits in semester~3. A cap of \(0\), a duplicate course code, a clause that names an unknown course, a cycle, and a student who has already finished every requirement were also run. The first four are rejected with an error that names the cause. The finished student produces an empty plan of span \(0\).
+
+\section{Conclusions and limitations}
+
+Packing is the procedure to run when a short plan is obvious or when \(V\) is large and the cap is loose. Its node count tracks \(V(V+1)/2\) on the families where it scans a growing prefix of the calendar, and its span is optimal on those families. Search is the procedure that recovers the shorter plan when a tie goes to the wrong course, at a cost that tracks the size of the remaining tree. On the chain, that tree collapses to \(V+1\) nodes. On the one-course cap, it does not.
+
+The catalog result should not be read as a full degree audit. Offering terms are both semesters because the source page does not list them, so a fall-only course in the real schedule could make this plan illegal. The hour values on non-EECE alternatives are placeholders. Both procedures close an OR by the first clause, so a shorter prerequisite path that is not the first clause is never tried. The search has a two-second cap; none of the reported runs hit it, and a larger unconstrained instance would. Greedy wall-clock times below one microsecond are not a reliable ranking. The node counts are.
+
+A later version would take fall and spring from the schedule of classes, search over which clause to close, and replace the time cap with a node budget printed on every run.
+
+\section{Contributions}
+
+The project has one member.
+
+\begin{center}
+\begin{tabular}{@{}lp{4.5in}@{}}
+\toprule
+\textbf{Name} & \textbf{Work} \\
+\midrule
+MyungJin Suh &
+Transcribed the EECE subset and the synthetic records, wrote both procedures, the checker, and the tests, ran the timing study, and wrote this report. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The source, the data, the test script, and \texttt{experiments/results.csv} are at
+\url{https://github.com/mjsuhhh/EECE7205/tree/main/FinalProject}.
+The catalog and the measurements reported here are the tree at commit \texttt{15dbc56c2d98861ceb17ae738a7fbedd4ba8920b}.
+
+\begin{thebibliography}{9}
+\bibitem{neu-eece}
+Northeastern University,
+``Electrical and Computer Engineering (EECE),''
+Undergraduate Catalog, course descriptions.
+\url{https://catalog.northeastern.edu/course-descriptions/eece/}.
+\end{thebibliography}
+
+\end{document}
